@@ -1,0 +1,12 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { strict as assert } from 'node:assert';
+const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
+const tracking = read('src/track.mjs').replace(/^export /gm,'');
+const fixture = JSON.stringify(read('fixtures/channel.csv')).replaceAll('<', '\\u003c');
+const code = "'use strict';\n" + tracking + '\nconst synthetic = ' + fixture + ';\n' + read('web/view.js');
+assert(!code.toLowerCase().includes('</script'));
+const hash = createHash('sha256').update(code).digest('base64');
+const html = read('web/layout.html').replace('__DIGEST__',hash).replace('__PROGRAM__',()=>code);
+if (process.argv.includes('--check')) assert.equal(read('viewer.html'), html);
+else writeFileSync('viewer.html',html);

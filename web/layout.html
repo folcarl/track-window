@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-__DIGEST__'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Track Window · GPS interval audit</title>
+<style>
+:root{--paper:#f4f5f0;--ink:#102f3a;--dim:#51666a;--line:#cfd7d3;--sea:#046958;--sun:#ffbb80;--graph:#0b303d;--mono:ui-monospace,'Cascadia Mono',Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 4.2vw 30px;max-width:1480px;color:var(--ink);background:var(--paper);font:15px/1.45 'Segoe UI',Arial,sans-serif}
+h1,h2,h3,p{margin:0}
+button,input{font:inherit;color:inherit}
+button,.pick{border:1px solid var(--line);background:none;border-radius:7px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+button:hover,.pick:hover{background:#e4eae6}
+button:disabled{cursor:default;opacity:.44}
+:focus-visible,.pick:focus-within{outline:3px solid #298db3;outline-offset:4px}
+.primary{background:var(--sea);color:#fff;border-color:var(--sea)}
+.primary:hover{background:#02564a}
+.bar,.row,.actions,.brand,.legend{display:flex;align-items:center;gap:12px}
+.bar,.row{justify-content:space-between}
+.bar{border-bottom:1px solid var(--line);padding:20px 0;flex-wrap:wrap}
+.brand{font-size:22px;letter-spacing:-.8px;font-weight:700}
+.brand svg{width:35px;height:35px;color:var(--sea)}
+.pick{position:relative}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.mark{font-family:var(--mono);font-size:12px;letter-spacing:.09em;font-weight:600;text-transform:uppercase}
+.local{color:var(--sea);display:flex;align-items:center;gap:7px;margin-right:14px}
+.dot{width:7px;height:7px;background:currentColor;border-radius:50%}
+#status{color:#992e14;font-weight:600;margin-top:15px}
+#status:empty{display:none}
+.head{margin:24px 0 19px;align-items:end;flex-wrap:wrap}
+h1{font-weight:600;letter-spacing:-1.2px;font-size:clamp(26px,2.5vw,35px);line-height:1.22}
+.sub{color:var(--dim);font-size:14px;margin-top:5px}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(276px,26%);gap:26px}
+.graph{border-radius:14px;background:var(--graph);color:#ecf6f5;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.stats{display:grid;grid-template-columns:1.24fr 1fr 1fr;gap:12px;padding:24px 28px 0}
+.stats span,.graph .mark{color:#adc5c6}
+.stats strong{display:block;font-size:clamp(26px,2.65vw,40px);font-weight:500;letter-spacing:-1.4px;line-height:1.3;font-variant-numeric:tabular-nums}
+.stats div:first-child strong{color:#82ebcf}
+.stats div:last-child strong{color:var(--sun)}
+#map{display:block;width:100%;flex:1 1 auto;min-height:257px;max-height:440px;font-family:var(--mono)}
+.legend{border-top:1px solid #34515c;padding:16px 26px;color:#c1d5d7;font-size:13px;flex-wrap:wrap;gap:10px 22px}
+.legend i{display:inline-block;vertical-align:middle;width:20px;margin:0 7px 2px 0;border-top:3px solid #82ebcf}
+.legend .break{height:10px;width:10px;border:2px solid var(--sun);border-radius:50%}
+.legend .seam{border-top:2px dashed #97b7e1}
+.legend small{margin-left:auto;font-size:12px}
+.side{padding:7px 0 0}
+.side h2{font-size:19px;letter-spacing:-.35px;font-weight:650}
+#limit{font:500 25px var(--mono);letter-spacing:-1px;color:var(--sea)}
+#gap{display:block;width:100%;height:21px;accent-color:var(--sea);cursor:pointer;margin:15px 0 9px}
+.presets{display:flex;gap:7px}
+.presets button{font:13px var(--mono);padding:6px 9px;flex:1;border-radius:5px}
+.presets button[aria-pressed=true]{color:var(--sea);border-color:#8db7ae;background:#dcece5}
+.side .sub{line-height:1.5;margin:13px 0}
+.rule{border-top:1px solid var(--line);margin:19px 0}
+.item{display:grid;grid-template-columns:16px 1fr;gap:10px;margin-top:15px}
+.item strong{font-size:14px}
+.item i{margin:5px 0;width:11px;height:11px;transform:rotate(45deg);border:2px solid #41719b}
+.item i.gap{border-color:#bb571c;border-radius:50%}
+.item p{font-size:13px;color:var(--dim);margin-top:2px}
+.out{display:grid;gap:9px;grid-template-columns:1fr 1fr}
+.out button{font-size:13px;padding:10px 5px}
+.help{display:flex;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin-top:20px}
+summary{cursor:pointer;font-weight:600}
+.help details{max-width:600px}
+#plain[open]{flex:1 0 100%;max-width:100%}
+#plain textarea{background:#fff;color:var(--ink);padding:12px;border:1px solid var(--line);border-radius:7px;display:block;width:100%;height:180px;font:13px var(--mono);margin:9px 0}
+#plain button{margin-right:10px}
+details p{padding:7px 0}
+@media(max-width:920px){body{padding:0 22px 24px}.panel{grid-template-columns:1fr;gap:20px}.side{display:grid;grid-template-columns:1fr 1fr;gap:18px}.rule{display:none}.local{display:none}.legend small{margin-left:0}.out{max-width:380px}.graph{min-height:400px}.stats strong{font-size:32px}}
+@media(max-width:600px){body{padding:0 15px 24px}.bar{padding:14px 0}.brand{font-size:20px}.actions{gap:7px}.actions button,.pick{padding:8px;font-size:13px}.actions #reset{font-size:12px}.head{margin:18px 0 16px}.head .mark{font-size:11px}.stats{padding:18px 13px 4px;gap:7px;grid-template-columns:1.1fr .92fr 1fr}.stats .mark{font-size:10px;letter-spacing:0}.stats strong{font-size:clamp(17px,5.1vw,26px);letter-spacing:-.5px}.legend{padding:12px;gap:7px 15px;font-size:12px}.legend i{margin-right:5px;width:16px}.legend small{width:100%}.side{display:flex;flex-direction:column;gap:10px}.rule{display:block;margin:4px 0}.out{max-width:none}#map{min-height:216px}.graph{min-height:330px}}
+@media print{.bar .actions,.out,.presets,#gap,.help{display:none}.graph{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25"><circle cx="18" cy="18" r="15"/><path d="M18 0v7m0 22v7M0 18h7m22 0h7"/><path fill="currentColor" stroke="none" d="M25.7 8.5 20 20 10.3 27.5 16 16z"/><circle cx="18" cy="18" r="1.6" stroke="none" fill="#f4f5f0"/></svg>Track Window</div>
+  <div class="actions">
+    <span class="local mark"><span class="dot"></span>Offline</span>
+    <button id="reset" type="button">Load demo</button>
+    <label class="pick primary">Open CSV <input id="file" type="file" accept=".csv,text/csv"></label>
+  </div>
+</header>
+<p id="status" role="alert"></p>
+<main>
+  <section class="row head">
+    <div><h1 id="name">Channel crossing</h1><p class="sub" id="source">Synthetic GPS track</p></div>
+    <div class="mark" id="count"></div>
+  </section>
+  <div class="panel">
+    <section class="graph" aria-label="Track and measurements">
+      <div class="stats" aria-live="polite">
+        <div><span class="mark">Linked distance</span><strong id="length"></strong></div>
+        <div><span class="mark">Linked time</span><strong id="time"></strong></div>
+        <div><span class="mark">Excluded time</span><strong id="omitted"></strong></div>
+      </div>
+      <svg id="map" role="img" aria-label="Local view of fixes in acquisition order"></svg>
+      <div class="legend"><span><i></i>Accepted link</span><span><i class="break"></i>Gap ends</span><span><i class="seam"></i>180° seam</span><small>Local sketch · north up</small></div>
+    </section>
+    <aside class="side">
+      <div>
+        <div class="row"><h2><label for="gap">Link threshold</label></h2><output id="limit" for="gap"></output></div>
+        <input id="gap" type="range" min="1" max="900" value="90">
+        <div class="presets"><button data-t="30">30 s</button><button data-t="90">90 s</button><button data-t="510">510 s</button></div>
+        <p class="sub" id="rule"></p>
+      </div>
+      <div class="rule"></div>
+      <div><div class="row"><h2>Interval check</h2><span class="mark" id="total"></span></div><div id="events"></div></div>
+      <div class="rule"></div>
+      <div>
+        <div class="out"><button id="summary">Summary ↓</button><button id="geo" class="primary">GeoJSON ↓</button></div>
+        <p class="sub">Only GeoJSON includes coordinates.</p>
+      </div>
+    </aside>
+  </div>
+  <div class="help">
+    <details><summary>About this calculation</summary><p>Each link uses a 6,371 km sphere and the shorter longitude change. The diagram unfolds longitudes for display. The GeoJSON cuts accepted links at ±180°. A gap starts a new run. Isolated fixes are retained.</p><p>Linked distance estimates separation between samples. It omits motion inside gaps and may include sensor noise. A sketch is unsuitable for navigation.</p></details>
+    <details id="plain"><summary>View export text</summary>
+      <p>If your browser blocks downloads, choose a format and copy the text below. GeoJSON includes coordinates.</p>
+      <button id="showSummary">Summary text</button><button id="showGeo">GeoJSON text</button>
+      <textarea id="raw" readonly aria-label="Export text"></textarea>
+    </details>
+    <details><summary>CSV format and privacy</summary><p>Use the exact header <code>time_utc,lat,lon</code> and one ordered device track with unquoted fields. UTC times end in Z. Use decimal degrees. The viewer accepts up to 2 MiB and 25,000 fixes. No upload, telemetry, map tiles or local storage.</p><button id="sample">Download synthetic CSV</button></details>
+  </div>
+</main>
+<script>__PROGRAM__</script>
+</body>
+</html>

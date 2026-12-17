@@ -1,0 +1,25 @@
+{
+  "name": "track-window",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Inspect GPS sampling gaps and antimeridian cuts locally, with a pinned Knolo reference image.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "test": "node scripts/site.mjs --check && node --test",
+    "demo": "node src/cli.mjs fixtures/channel.csv --gap 90",
+    "build": "node scripts/pack.mjs build",
+    "proof": "node scripts/pack.mjs proof",
+    "verify": "node scripts/pack.mjs verify",
+    "replay": "node scripts/pack.mjs replay",
+    "viewer": "node scripts/site.mjs"
+  },
+  "devDependencies": {
+    "@knolo/box": "0.1.2",
+    "@knolo/cli": "6.2.11",
+    "@knolo/mcp": "0.2.4"
+  }
+}
